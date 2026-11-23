@@ -1,5 +1,5 @@
 /* =========================================================
-   VORTEX WRAPS — booking wizard (book.html)
+   VORTEX WRAPS: booking wizard (book.html)
    Uses CONTACT from main.js. Sends via WhatsApp or email.
    ========================================================= */
 (() => {
@@ -59,7 +59,7 @@
     const d = data();
     const set = (id, text) => {
       const el = $(`#sum-${id}`);
-      const t = text || '—';
+      const t = text || 'Not chosen yet';
       if (el.textContent !== t) {
         el.textContent = t;
         el.classList.remove('is-new'); void el.offsetWidth; el.classList.add('is-new');
@@ -172,7 +172,7 @@
     const L = ['Hi Vortex Wraps! I’d like to book a wrap.', ''];
     L.push(`• Service: ${d.service.join(', ')}`);
     L.push(`• Car: ${[d.year, d.make, d.model].filter(Boolean).join(' ')}${d.body ? ` (${d.body})` : ''}`);
-    if (d.finish || d.colour || d.colourOther) L.push(`• Look: ${[d.finish, d.colourOther || d.colour].filter(Boolean).join(' – ')}`);
+    if (d.finish || d.colour || d.colourOther) L.push(`• Look: ${[d.finish, d.colourOther || d.colour].filter(Boolean).join(', ')}`);
     if (d.coverage) L.push(`• Coverage: ${d.coverage}`);
     L.push(`• Preferred date: ${prettyDate(d.date)}${d.time ? `, ${d.time}` : ''}`);
     if (d.contactBy) L.push(`• Best way to reach me: ${d.contactBy}`);
@@ -183,13 +183,26 @@
   }
   const waURL = () => `https://wa.me/${CONTACT.phoneIntl}?text=${encodeURIComponent(message())}`;
 
+  /* copy every booking into the shop's CRM. Fire-and-forget: WhatsApp / email open no matter what.
+     text/plain keeps it a "simple" request, so no CORS preflight is needed. */
+  const CRM_URL = 'https://crm.vortexwrap.org/api/order.php';
+  function toCrm(via) {
+    try {
+      const body = JSON.stringify({ ...data(), via, hp: val('website') || '' });
+      const blob = new Blob([body], { type: 'text/plain;charset=UTF-8' });
+      if (navigator.sendBeacon && navigator.sendBeacon(CRM_URL, blob)) return;
+      fetch(CRM_URL, { method: 'POST', body: blob, mode: 'no-cors', keepalive: true }).catch(() => {});
+    } catch { /* never block the booking */ }
+  }
+
   let sent = false;
   function finish(openUrl, external) {
+    toCrm(external ? 'WhatsApp' : 'email');
     if (external) window.open(openUrl, '_blank', 'noopener');
     else location.href = openUrl;
     $('#resendWa').href = waURL();
     // Leaving the last field fires `change` just before the send click, which queues a
-    // draft save 300ms later — cancel it, or the sent booking comes back next visit.
+    // draft save 300ms later: cancel it, or the sent booking comes back next visit.
     sent = true;
     clearTimeout(saveT);
     try { localStorage.removeItem(DRAFT); } catch { /* ignore */ }
@@ -209,7 +222,7 @@
   $('#sendEmail').addEventListener('click', () => {
     if (!validate(LAST)) return;
     const d = data();
-    const subject = `Wrap booking — ${[d.make, d.model].filter(Boolean).join(' ')} — ${d.name}`;
+    const subject = `Wrap booking: ${[d.make, d.model].filter(Boolean).join(' ')}, ${d.name}`;
     finish(`mailto:${CONTACT.email || ''}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(message())}`, false);
   });
 
@@ -234,6 +247,8 @@
   if (pf) { const r = $(`input[name="finish"][value="${CSS.escape(pf)}"]`, form); if (r) r.checked = true; }
   const pc = params.get('colour');
   if (pc) { const r = $(`input[name="colour"][value="${CSS.escape(pc)}"]`, form); if (r) r.checked = true; }
+  // the homepage hero sends the car it was showing
+  ['make', 'model'].forEach(k => { const v = params.get(k); if (v && form.elements[k]) form.elements[k].value = v.slice(0, 60); });
 
   /* ---------- save draft on change ---------- */
   let saveT;

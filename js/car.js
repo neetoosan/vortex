@@ -1,5 +1,5 @@
 /* =========================================================
-   VORTEX WRAPS — illustrated car used by the finish
+   VORTEX WRAPS: illustrated car used by the finish
    configurator (home) and the booking summary (book.html).
    Colour comes from the CSS variable --car on the container,
    the finish from data-finish="gloss|satin|matte".

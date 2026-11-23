@@ -1,5 +1,5 @@
 /* =========================================================
-   VORTEX WRAPS — premium motion layer (all pages)
+   VORTEX WRAPS: premium motion layer (all pages)
    Needs GSAP + ScrollTrigger (+ optional Lenis) loaded first.
    Everything degrades gracefully: no libraries, touch devices
    and prefers-reduced-motion all get a calm, static page.
@@ -110,40 +110,11 @@
   });
   window.addEventListener('pageshow', e => { if (e.persisted && veil) gsap.set(veil, { yPercent: -100 }); });
 
-  /* ---------- Preloader (first visit per session) ---------- */
+  /* ---------- Start: no loading screen, people should see the page straight away ---------- */
   function intro() {
-    return new Promise(resolve => {
-      const first = !store.get('vx-seen');
-      store.set('vx-seen', '1');
-      if (late) {
-        if (veil) veil.style.display = 'none';
-        ready();
-        return resolve();
-      }
-      if (!first) {
-        if (veil) gsap.to(veil, { yPercent: -100, duration: 0.8, ease: 'power4.inOut', delay: 0.05, onComplete: () => { veil.style.display = 'none'; } });
-        ready();
-        return resolve();
-      }
-      const pre = document.createElement('div');
-      pre.className = 'preloader';
-      pre.innerHTML = `
-        <img src="assets/web/logo-wide.png" alt="" class="preloader__logo">
-        <div class="preloader__bar"><i></i></div>
-        <div class="preloader__count"><span>0</span>%</div>
-        <p class="preloader__tag">Premium wraps &amp; paint protection</p>`;
-      document.body.appendChild(pre);
-      if (veil) veil.style.display = 'none';
-      const n = { v: 0 };
-      const count = $('.preloader__count span', pre);
-      gsap.timeline({ onComplete: () => { pre.remove(); resolve(); } })
-        .from('.preloader__logo', { opacity: 0, scale: 0.9, filter: 'blur(12px)', duration: 0.9, ease: 'power3.out' })
-        .from('.preloader__tag', { opacity: 0, y: 12, duration: 0.6 }, '-=0.5')
-        .to(n, { v: 100, duration: 1.3, ease: 'power2.inOut', onUpdate: () => { count.textContent = Math.round(n.v); } }, 0.2)
-        .to('.preloader__bar i', { scaleX: 1, duration: 1.3, ease: 'power2.inOut' }, 0.2)
-        .add(ready, '-=0.15')
-        .to(pre, { yPercent: -100, duration: 0.9, ease: 'power4.inOut' });
-    });
+    if (veil) veil.style.display = 'none';
+    ready();
+    return Promise.resolve();
   }
 
   /* ---------- Text: split headings into rising words ---------- */
@@ -183,52 +154,49 @@
 
   /* ---------- Build everything after the intro ---------- */
   intro().then(() => {
-    /* "In the bay": pinned horizontal scroll on desktop */
     const mm = gsap.matchMedia();
+
+    /* hero: the intro itself is CSS (it also runs without GSAP); here the
+       headline drifts up and the car pushes forward as you scroll away */
+    const hx = $('.hx');
+    if (hx) {
+      // fromTo with explicit start values: these elements are still mid CSS intro
+      // (opacity 0) when this runs, so a plain .to() would record 0 and keep them hidden
+      gsap.fromTo('.hx__title', { yPercent: 0, opacity: 1 }, { yPercent: -45, opacity: 0, ease: 'none', scrollTrigger: { trigger: hx, start: 'top top', end: '70% top', scrub: true } });
+      gsap.fromTo('.hx__rig', { scale: 1, yPercent: 0 }, { scale: 1.08, yPercent: 6, ease: 'none', scrollTrigger: { trigger: hx, start: 'top top', end: 'bottom top', scrub: true } });
+      gsap.fromTo('.hx__side, .hx__picker, .hx__dots, .hx__bar', { opacity: 1, y: 0 }, { opacity: 0, y: -30, ease: 'none', scrollTrigger: { trigger: hx, start: '15% top', end: '55% top', scrub: true } });
+    }
+
+    /* "Step closer": pinned on desktop, the scroll walks through the four steps */
     mm.add('(min-width: 900px)', () => {
-      const bay = $('.bay'), bayTrack = $('.bay__track');
-      if (!bay || !bayTrack) return;
-      // the CSS marquee needs the duplicated clips; the pinned scroll doesn't
-      const clones = $$(':scope > [aria-hidden="true"]', bayTrack);
-      clones.forEach(c => c.remove());
-      bayTrack.style.animation = 'none';
-      bay.classList.add('bay--pinned');
-      const dist = () => bayTrack.scrollWidth - window.innerWidth + 80;
-      const tween = gsap.to(bayTrack, {
-        x: () => -dist(), ease: 'none',
-        scrollTrigger: { trigger: bay, start: 'top top', end: () => `+=${dist()}`, scrub: 0.8, pin: true, invalidateOnRefresh: true },
+      const closer = $('.closer');
+      if (!closer || !window.vortexCloser) return;
+      window.vortexCloser.stopAuto();
+      closer.classList.add('is-pinned');
+      const n = $$('.closer__steps li', closer).length;
+      const st = ScrollTrigger.create({
+        trigger: closer, start: 'top top', end: () => `+=${window.innerHeight * (n - 0.4)}`, pin: true, scrub: true,
+        onUpdate: self => window.vortexCloser.set(Math.min(n - 1, Math.floor(self.progress * n))),
       });
-      [...bayTrack.children].forEach(img => gsap.from(img, {
-        rotate: 6, y: 80, opacity: 0.3, ease: 'none',
-        scrollTrigger: { trigger: img, containerAnimation: tween, start: 'left 100%', end: 'left 60%', scrub: true },
-      }));
-      // back below 900px: restore the looping marquee
-      return () => {
-        bay.classList.remove('bay--pinned');
-        bayTrack.style.animation = '';
-        clones.forEach(c => bayTrack.appendChild(c));
-      };
+      gsap.fromTo('.closer__bg', { scale: 1.15 }, { scale: 1, ease: 'none', scrollTrigger: { trigger: closer, start: 'top bottom', end: 'top top', scrub: true } });
+      return () => { st.kill(); closer.classList.remove('is-pinned'); };
     });
 
-    /* hero intro */
-    const hero = $('.hero');
-    if (hero) {
-      if (!late) gsap.timeline()
-        .from('.hero__tags', { y: 20, opacity: 0, duration: 0.8, ease: 'power3.out' }, 0.1)
-        .from('.hero__video', { opacity: 0, duration: 1.6, ease: 'power2.out' }, 0);
-      gsap.to('.hero__video', { yPercent: 18, scale: 1.12, ease: 'none', scrollTrigger: { trigger: hero, start: 'top top', end: 'bottom top', scrub: true } });
-      gsap.to('.hero__title', { yPercent: -35, opacity: 0.15, ease: 'none', scrollTrigger: { trigger: hero, start: 'top top', end: 'bottom top', scrub: true } });
-      const hb = $('.hero__bottom');
-      if (hb) {
-        // CSS starts this row at opacity 0 and fades it in with a keyframe animation.
-        // GSAP takes over here, so the row itself must be made visible again — otherwise
-        // the lede, the "Book your wrap" button and the counter stay invisible.
-        hb.style.animation = 'none';
-        gsap.set(hb, { opacity: 1 });
-        if (!late) gsap.from(hb.children, { opacity: 0, y: 30, duration: 1, delay: 0.6, stagger: 0.1, ease: 'power3.out' });
-        gsap.fromTo(hb, { y: 0, opacity: 1 }, { y: -60, opacity: 0, ease: 'none', scrollTrigger: { trigger: hero, start: '30% top', end: '80% top', scrub: true } });
-      }
-    }
+    /* three steps: the red line draws across (the cards rise via CSS [data-pop]) */
+    const line = $('.steps3__line i');
+    if (line) gsap.fromTo(line, { scaleX: 0 }, { scaleX: 1, ease: 'none', scrollTrigger: { trigger: '.steps3__grid', start: 'top 85%', end: 'bottom 60%', scrub: true } });
+    $$('.steps3__big').forEach(b => gsap.fromTo(b, { yPercent: 30 }, { yPercent: -30, ease: 'none', scrollTrigger: { trigger: b.parentElement, start: 'top bottom', end: 'bottom top', scrub: true } }));
+
+    /* collection panels grow up from the bottom */
+    const colls = $$('.coll__item');
+    if (colls.length) gsap.from(colls, { clipPath: 'inset(100% 0% 0% 0% round 22px)', duration: 1.2, stagger: 0.07, ease: 'power4.inOut', clearProps: 'clipPath', scrollTrigger: { trigger: '.coll__row', start: 'top 85%' } });
+
+    /* about photos drift at different speeds */
+    $$('.about__img').forEach((img, i) => gsap.fromTo(img, { yPercent: i ? 14 : -6 }, { yPercent: i ? -14 : 6, ease: 'none', scrollTrigger: { trigger: '.about', start: 'top bottom', end: 'bottom top', scrub: true } }));
+
+    /* contact car drives in */
+    const ccar = $('.contact2__car');
+    if (ccar) gsap.from(ccar, { xPercent: -40, opacity: 0, duration: 1.4, ease: 'power3.out', scrollTrigger: { trigger: '.contact2', start: 'top 75%' } });
 
     /* headings */
     $$('[data-reveal="words"]').forEach(el => {
@@ -294,31 +262,6 @@
     if (fw) {
       fw.innerHTML = [...fw.textContent].map(c => `<span>${c}</span>`).join('');
       gsap.from('.footer__word span', { yPercent: 100, opacity: 0, stagger: 0.06, ease: 'power4.out', duration: 1.2, scrollTrigger: { trigger: '.footer', start: 'top 80%' } });
-    }
-
-    /* services: floating preview follows the cursor */
-    if (finePointer) {
-      const acc = $('#servicesAcc');
-      if (acc) {
-        const fl = document.createElement('div');
-        fl.className = 'float-preview';
-        fl.innerHTML = '<img alt="">';
-        document.body.appendChild(fl);
-        const img = $('img', fl);
-        const fx = gsap.quickTo(fl, 'x', { duration: 0.6, ease: 'power3' }), fy = gsap.quickTo(fl, 'y', { duration: 0.6, ease: 'power3' });
-        $$('.acc__item', acc).forEach(item => {
-          const head = $('.acc__head', item);
-          const src = $('.acc__inner img', item)?.src;
-          head.addEventListener('pointerenter', () => {
-            if (item.classList.contains('is-open') || !src) return;
-            img.src = src;
-            gsap.to(fl, { opacity: 1, scale: 1, rotate: -4, duration: 0.4, ease: 'power3.out' });
-          });
-          head.addEventListener('pointerleave', () => gsap.to(fl, { opacity: 0, scale: 0.6, rotate: 0, duration: 0.3 }));
-          head.addEventListener('click', () => gsap.to(fl, { opacity: 0, scale: 0.6, duration: 0.2 }));
-          head.addEventListener('pointermove', e => { fx(e.clientX); fy(e.clientY); });
-        });
-      }
     }
 
     /* magnetic buttons */

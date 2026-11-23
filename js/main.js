@@ -1,7 +1,7 @@
 /* =========================================================
-   VORTEX WRAPS — site script
+   VORTEX WRAPS: site script
    ---------------------------------------------------------
-   ✏️  EDIT CONTACT DETAILS HERE — every phone / WhatsApp /
+   ✏️  EDIT CONTACT DETAILS HERE, every phone / WhatsApp /
    email / social link on the page is filled from this block.
    ========================================================= */
 const CONTACT = {
@@ -64,6 +64,19 @@ const CONTACT = {
     </span>`;
   document.body.appendChild(wa);
 
+  /* ---------- Quick bar on phones: Get a quote + WhatsApp (not on the booking page) ----------
+     On the homepage js/home.js shows it once the hero's own buttons are gone. */
+  if (!document.body.classList.contains('page-book')) {
+    const qbar = document.createElement('div');
+    qbar.className = 'qbar';
+    qbar.innerHTML = `
+      <a class="qbar__quote" href="book.html">Get a free quote</a>
+      <a class="qbar__wa" href="${waLink("Hi Vortex Wraps! I'd like to ask about wrapping my car.")}" target="_blank" rel="noopener">WhatsApp</a>`;
+    document.body.appendChild(qbar);
+    document.body.classList.add('has-qbar');
+    if (!document.body.classList.contains('page-home')) requestAnimationFrame(() => qbar.classList.add('is-on'));
+  }
+
   /* ---------- Finish configurator (home) ---------- */
   const config = $('#finish');
   if (config) {
@@ -95,6 +108,90 @@ const CONTACT = {
     requestAnimationFrame(() => movePill(activeSeg));
     window.addEventListener('resize', () => movePill($('.seg__btn.is-active', seg)));
     book.href = 'book.html?service=colour-change&finish=Satin&colour=Satin%20Grey';
+
+    /* "Pick your finish" cards drive the same finish as the 3D car */
+    const cards = $$('.fcard', config);
+    const markCard = f => cards.forEach(c => c.classList.toggle('is-active', c.dataset.finish === f));
+    $$('.seg__btn', seg).forEach(b => b.addEventListener('click', () => markCard(b.dataset.finish)));
+    markCard(finish);
+    $$('.fcard__try', config).forEach(btn => btn.addEventListener('click', () => {
+      const target = $(`.seg__btn[data-finish="${btn.dataset.finish}"]`, seg);
+      if (target) target.click();
+      const y = car.getBoundingClientRect().top + window.scrollY - 110;
+      if (window.vortexLenis) window.vortexLenis.scrollTo(y, { duration: 1.1 });
+      else window.scrollTo({ top: y, behavior: reduceMotion ? 'auto' : 'smooth' });
+    }));
+    // light follows the pointer across each swatch
+    cards.forEach(c => {
+      const sw = $('.fcard__swatch', c);
+      sw.addEventListener('pointermove', e => {
+        const r = sw.getBoundingClientRect();
+        sw.style.setProperty('--sx', `${((e.clientX - r.left) / r.width) * 100}%`);
+        sw.style.setProperty('--sy', `${((e.clientY - r.top) / r.height) * 100}%`);
+        sw.classList.add('is-lit');
+      });
+      sw.addEventListener('pointerleave', () => sw.classList.remove('is-lit'));
+    });
+    // carousel arrows
+    const track = $('#finishTrack');
+    const stepBy = dir => track.scrollBy({ left: dir * (cards[0].offsetWidth + 16), behavior: reduceMotion ? 'auto' : 'smooth' });
+    $('#finPrev')?.addEventListener('click', () => stepBy(-1));
+    $('#finNext')?.addEventListener('click', () => stepBy(1));
+  }
+
+  /* ---------- The Vortex collection: one panel open at a time ---------- */
+  const coll = $('#coll');
+  if (coll) {
+    const items = $$('.coll__item', coll);
+    const open = item => items.forEach(it => {
+      const on = it === item;
+      it.classList.toggle('is-open', on);
+      $('.coll__hit', it).setAttribute('aria-expanded', on);
+    });
+    const hover = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+    items.forEach(it => {
+      $('.coll__hit', it).addEventListener('click', () => open(it));
+      it.addEventListener('focusin', () => open(it));
+      if (hover) it.addEventListener('pointerenter', () => open(it));
+    });
+  }
+
+  /* ---------- Step closer: steps + matching clip ----------
+     motion.js pins this section on desktop and drives it with the scroll;
+     everywhere else it steps through by itself while on screen. */
+  const closer = $('#closer');
+  if (closer) {
+    const steps = $$('.closer__steps li', closer);
+    const shots = $$('.closer__shot', closer);
+    const count = $('.closer__count b', closer);
+    let at = 0, auto = null;
+    const set = i => {
+      if (i === at) return;
+      at = i;
+      steps.forEach((s, k) => s.classList.toggle('is-active', k === i));
+      shots.forEach((s, k) => s.classList.toggle('is-active', k === i));
+      count.textContent = String(i + 1).padStart(2, '0');
+    };
+    const stopAuto = () => { clearInterval(auto); auto = null; };
+    window.vortexCloser = { set, stopAuto, get pinned() { return closer.classList.contains('is-pinned'); } };
+    steps.forEach((s, k) => s.addEventListener('click', () => { if (!window.vortexCloser.pinned) { stopAuto(); set(k); } }));
+    if (!reduceMotion && 'IntersectionObserver' in window) {
+      new IntersectionObserver(([en]) => {
+        if (window.vortexCloser.pinned) return;
+        if (en.isIntersecting && !auto) auto = setInterval(() => set((at + 1) % steps.length), 3200);
+        else if (!en.isIntersecting) stopAuto();
+      }, { threshold: 0.4 }).observe(closer);
+    }
+    // background film: only loaded when the section is near
+    const bg = $('video[data-bg]', closer);
+    if (bg && !reduceMotion && !(navigator.connection && navigator.connection.saveData) && 'IntersectionObserver' in window) {
+      new IntersectionObserver(([en]) => {
+        if (en.isIntersecting) {
+          if (!bg.getAttribute('src')) bg.src = bg.dataset.src;
+          bg.play().catch(() => {});
+        } else bg.pause();
+      }, { rootMargin: '300px 0px' }).observe(closer);
+    }
   }
 
   /* ---------- Header state ---------- */
@@ -116,44 +213,13 @@ const CONTACT = {
   $$('a', menu).forEach(a => a.addEventListener('click', () => setMenu(false)));
   document.addEventListener('keydown', e => { if (e.key === 'Escape') setMenu(false); });
 
-  /* ---------- Hero letters ---------- */
-  $$('[data-split]').forEach(el => {
-    const text = el.textContent.trim();
-    el.textContent = '';
-    [...text].forEach((ch, i) => {
-      const s = document.createElement('span');
-      s.className = 'ch';
-      s.textContent = ch;
-      s.style.animationDelay = `${0.1 + i * 0.07}s`;
-      el.appendChild(s);
-    });
-  });
-
-  /* ---------- Rotating service tag ---------- */
-  const rot = $('#rotator');
-  if (rot) {
-    const items = $$('span', rot);
-    let i = 0;
-    items[0].classList.add('is-active');
-    if (!reduceMotion) {
-      setInterval(() => {
-        const cur = items[i];
-        cur.classList.remove('is-active');
-        cur.classList.add('is-leaving');
-        setTimeout(() => cur.classList.remove('is-leaving'), 600);
-        i = (i + 1) % items.length;
-        items[i].classList.add('is-active');
-      }, 2400);
-    }
-  }
-
   /* ---------- Reveal on scroll ---------- */
   const io = new IntersectionObserver(entries => {
     entries.forEach(en => {
       if (en.isIntersecting) { en.target.classList.add('is-in'); io.unobserve(en.target); }
     });
   }, { threshold: 0.15 });
-  $$('.reveal').forEach(el => io.observe(el));
+  $$('.reveal, [data-pop]').forEach(el => io.observe(el));
 
   /* ---------- Count-up stats ---------- */
   const countIO = new IntersectionObserver(entries => {
@@ -206,15 +272,6 @@ const CONTACT = {
     if (reduceMotion) words.forEach(w => w.classList.add('on'));
     else { update(); window.addEventListener('scroll', update, { passive: true }); window.addEventListener('resize', update); }
   }
-
-  /* ---------- "In the bay" strip: duplicate for a seamless loop ---------- */
-  const bay = $('.bay__track');
-  if (bay) [...bay.children].forEach(item => {
-    const c = item.cloneNode(true);
-    c.setAttribute('aria-hidden', 'true');
-    c.querySelectorAll('img').forEach(i => { i.alt = ''; });
-    bay.appendChild(c);
-  });
 
   /* ---------- Clips: short MP4 loops (these replaced multi-MB GIFs) ----------
      <span class="clip"><img src="poster.jpg" alt="…"><video data-clip data-src="clip.mp4" muted loop playsinline></span>
@@ -276,15 +333,6 @@ const CONTACT = {
     });
   }
 
-  /* ---------- Pause hero video when off-screen (saves battery) ---------- */
-  const heroVideo = $('.hero__video');
-  if (heroVideo) {
-    if (reduceMotion) heroVideo.pause();
-    else new IntersectionObserver(([en]) => {
-      en.isIntersecting ? heroVideo.play().catch(() => {}) : heroVideo.pause();
-    }).observe(heroVideo);
-  }
-
   /* ---------- Booking form → WhatsApp ---------- */
   const form = $('#bookingForm');
   const note = $('#formNote');
@@ -308,6 +356,7 @@ const CONTACT = {
       `Phone: ${data.phone}`,
       data.car && `Car: ${data.car}`,
       data.service && `Service: ${data.service}`,
+      data.finish && `Finish: ${data.finish}`,
       data.message && `Details: ${data.message}`,
     ].filter(Boolean);
     window.open(waLink(lines.join('\n')), '_blank', 'noopener');

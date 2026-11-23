@@ -17,3 +17,8 @@
 
 # Reference only
 /html template.txt
+
+# CRM: server secrets and stored data never go in git
+/crm/app/config.php
+/crm/storage/*
+!/crm/storage/.htaccess

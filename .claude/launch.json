@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "crm-local",
+      "runtimeExecutable": "C:/Users/tobii/AppData/Local/Temp/claude/19f50f016e57bdd2/9d3d1bc3-e72d-491a-b648-20ad02146ce8/scratchpad/php/php.exe",
+      "runtimeArgs": ["-c", "C:/Users/tobii/AppData/Local/Temp/claude/19f50f016e57bdd2/9d3d1bc3-e72d-491a-b648-20ad02146ce8/scratchpad/php/php.ini", "-S", "127.0.0.1:8090", "-t", "C:/Dev/vortex/crm"],
+      "port": 8090
+    },
+    {
+      "name": "site-local",
+      "runtimeExecutable": "C:/Users/tobii/AppData/Local/Temp/claude/19f50f016e57bdd2/9d3d1bc3-e72d-491a-b648-20ad02146ce8/scratchpad/php/php.exe",
+      "runtimeArgs": ["-S", "127.0.0.1:8091", "-t", "C:/Dev/vortex"],
+      "port": 8091
+    }
+  ]
+}

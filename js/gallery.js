@@ -1,5 +1,5 @@
 /* =========================================================
-   VORTEX WRAPS — gallery
+   VORTEX WRAPS: gallery
    Service filters (sticky bar, counts, shareable #hash),
    film tiles that appear once their files exist, and a
    lightbox with swipe, keyboard, counter and a "Book" CTA.
@@ -25,7 +25,6 @@
     'colour-change': ['book.html?service=colour-change', 'Book a colour change'],
     ppf: ['book.html?service=ppf', 'Book paint protection'],
     'two-tone': ['book.html?service=partial', 'Book a two-tone wrap'],
-    founder: ['founder.html', "Read Emmanuel's story"],
   };
 
   /* keep the sticky bar right under the (sticky) header */

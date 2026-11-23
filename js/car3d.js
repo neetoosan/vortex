@@ -1,5 +1,5 @@
 /* =========================================================
-   VORTEX WRAPS — 3D wrap preview (three.js)
+   VORTEX WRAPS: 3D wrap preview (three.js)
    Upgrades every [data-car] box (booking summary + the home
    finish configurator) from the flat SVG drawn by car.js to a
    real-time 3D coupé. The box API is unchanged, so main.js and
@@ -86,7 +86,7 @@ function radialTexture(THREE, inner, outer) {
 }
 
 /* =========================================================
-   The car — a coupé lofted from cross-sections (units ≈ metres,
+   The car, a coupé lofted from cross-sections (units ≈ metres,
    front of the car points to +x, y is up, z is across)
    ========================================================= */
 function buildCar(THREE) {
@@ -197,7 +197,7 @@ function buildCar(THREE) {
   const car = new THREE.Group();
   car.add(new THREE.Mesh(geo, [paint, glass, trim]));
 
-  // underbody — hides the gap behind the wheels
+  // underbody, hides the gap behind the wheels
   const under = new THREE.Mesh(new THREE.BoxGeometry(3.7, 0.4, 1.3), trim);
   under.position.set(0, 0.42, 0);
   car.add(under);
@@ -307,7 +307,7 @@ function mount(box, THREE, RoomEnvironment) {
   scene.environmentIntensity = 0.9;
   const key = new THREE.DirectionalLight(0xffffff, 2.2);
   key.position.set(4, 7, 5);
-  const rim = new THREE.DirectionalLight(0xfff1f1, 1.0);   // neutral back light — coloured light would falsify the wrap colour
+  const rim = new THREE.DirectionalLight(0xfff1f1, 1.0);   // neutral back light, coloured light would falsify the wrap colour
   rim.position.set(-7, 2.5, -4);
   scene.add(key, rim, new THREE.HemisphereLight(0xffffff, 0x220000, 0.35));
 
@@ -398,7 +398,7 @@ function mount(box, THREE, RoomEnvironment) {
   new ResizeObserver(resize).observe(box);
   resize();
 
-  /* render loop — runs only while the car is on screen */
+  /* render loop, runs only while the car is on screen */
   const frame = now => {
     raf = 0;
     if (!visible || document.hidden) return;
