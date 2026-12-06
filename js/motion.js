@@ -233,21 +233,27 @@
     const track = $('.marquee__track');
     if (track) {
       track.style.animation = 'none';
-      let x = 0, dir = 1, boost = 0;
-      const half = () => track.scrollWidth / 2;
+      let x = 0, dir = 1, boost = 0, skew = '', h = track.scrollWidth / 2;
+      window.addEventListener('resize', () => { h = track.scrollWidth / 2; });
       ScrollTrigger.create({
         start: 0, end: 'max',
         onUpdate: self => { dir = self.direction; boost = Math.min(Math.abs(self.getVelocity()) / 120, 14); },
       });
-      gsap.ticker.add(() => {
+      // only runs while the strip is on screen; it used to run every frame forever
+      const tick = () => {
         boost *= 0.92;
         x -= (1 + boost) * dir * 0.9;
-        const h = half();
         if (x <= -h) x += h;
         if (x > 0) x -= h;
-        track.style.transform = `translate3d(${x}px,0,0)`;
-        track.style.setProperty('--skew', `${(-boost * dir * 0.9).toFixed(2)}deg`);
-      });
+        track.style.transform = `translate3d(${x.toFixed(1)}px,0,0)`;
+        const s = (-boost * dir * 0.9).toFixed(1);
+        if (s !== skew) { skew = s; track.style.setProperty('--skew', `${s}deg`); }
+      };
+      let running = false;
+      new IntersectionObserver(([en]) => {
+        if (en.isIntersecting && !running) { running = true; gsap.ticker.add(tick); }
+        else if (!en.isIntersecting && running) { running = false; gsap.ticker.remove(tick); }
+      }).observe(track);
     }
 
     /* stats: line draw */

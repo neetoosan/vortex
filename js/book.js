@@ -217,10 +217,12 @@
   form.addEventListener('submit', e => {
     e.preventDefault();
     if (!validate(LAST)) return;
+    if (window.vortexTrack) window.vortexTrack('quote_submit', { form: 'booking', method: 'whatsapp' });
     finish(waURL(), true);
   });
   $('#sendEmail').addEventListener('click', () => {
     if (!validate(LAST)) return;
+    if (window.vortexTrack) window.vortexTrack('quote_submit', { form: 'booking', method: 'email' });
     const d = data();
     const subject = `Wrap booking: ${[d.make, d.model].filter(Boolean).join(' ')}, ${d.name}`;
     finish(`mailto:${CONTACT.email || ''}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(message())}`, false);

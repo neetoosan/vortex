@@ -25,6 +25,11 @@
 
 *, *::before, *::after { box-sizing: border-box; }
 html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+/* Lenis does the smoothing on computers. If the browser smooths as well, every
+   step Lenis takes becomes a slow animation that restarts each frame, and the
+   page hangs then jumps. !important beats the inline copy ScrollTrigger writes. */
+html.lenis, html.lenis body { height: auto; }
+html.lenis { scroll-behavior: auto !important; }
 body {
   margin: 0;
   background: var(--black);
@@ -182,7 +187,7 @@ h1 em, h2 em { font-family: var(--sans); font-style: normal; font-weight: 700; c
    HOME: VIDEO HERO. Real footage from the bay; the film changes
    as you scroll (js/home.js sets data-film on .vh)
    ========================================================= */
-.vh { position: relative; height: calc(100svh + 3 * 85svh); background: var(--black); }
+.vh { position: relative; height: calc(100svh + 4 * 85svh); background: var(--black); }
 .vh__pin { position: sticky; top: 0; height: 100svh; overflow: hidden; isolation: isolate; }
 .vh__films { position: absolute; inset: 0; z-index: -2; background: #0b0b0b url("../assets/web/hero-loop.jpg") center / cover; }
 .vh__film {
@@ -215,7 +220,7 @@ h1 em, h2 em { font-family: var(--sans); font-style: normal; font-weight: 700; c
 .vh__caps b { font-size: clamp(34px, 9.4vw, 80px); font-weight: 800; line-height: 1; letter-spacing: -.045em; }
 .vh__caps span { font-size: clamp(16px, 4.2vw, 19px); color: #e3e3e3; max-width: 32ch; line-height: 1.45; }
 .vh__caps .btn { margin-top: 6px; }
-.vh[data-film="1"] .vh__caps li[data-film="1"], .vh[data-film="2"] .vh__caps li[data-film="2"], .vh[data-film="3"] .vh__caps li[data-film="3"] { opacity: 1; transform: none; pointer-events: auto; }
+.vh[data-film="1"] .vh__caps li[data-film="1"], .vh[data-film="2"] .vh__caps li[data-film="2"], .vh[data-film="3"] .vh__caps li[data-film="3"], .vh[data-film="4"] .vh__caps li[data-film="4"] { opacity: 1; transform: none; pointer-events: auto; }
 .vh[data-film]:not([data-film="0"]) .vh__copy { opacity: 0; transform: translateY(-30px); pointer-events: none; }
 
 .vh__ticks { position: absolute; right: calc(var(--gutter) - 6px); top: 50%; transform: translateY(-50%); display: grid; gap: 6px; }
@@ -294,29 +299,30 @@ h1 em, h2 em { font-family: var(--sans); font-style: normal; font-weight: 700; c
 @media (max-width: 899px) { .talk__card { grid-template-columns: 1fr; } }
 
 /* =========================================================
-   HOME: COLOURS. Scroll and the car drives closer and changes
-   colour (js/hero.js sets --cz-s and --cz-y)
+   HOME: COLOURS. A normal section (it never holds the page):
+   the car changes colour by itself, then moves on to the next
+   brand, like a GIF (js/hero.js). Taps still pick a car or colour.
    ========================================================= */
-.cz { position: relative; height: 330svh; }
+.cz { position: relative; }
 .cz__pin {
-  position: sticky; top: 0; height: 100svh; overflow: hidden; isolation: isolate;
-  display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto auto; gap: 12px; justify-items: center;
-  padding: 92px var(--gutter) 22px;
-  background: radial-gradient(90% 46% at 50% 72%, #1a1a1a, var(--black) 72%);
+  position: relative; overflow: hidden; isolation: isolate;
+  display: grid; gap: 14px; justify-items: center;
+  padding: clamp(70px, 9vw, 120px) var(--gutter);
+  background: radial-gradient(90% 46% at 50% 62%, #1a1a1a, var(--black) 72%);
 }
 .cz__head { display: grid; gap: 8px; justify-items: center; text-align: center; }
 .cz__head h2 { font-size: clamp(32px, 6vw, 76px); }
 .cz__hint { color: var(--muted); font-size: 14.5px; max-width: 34ch; }
-.cz__stage { position: relative; width: 100%; max-width: 1100px; min-height: 0; display: grid; place-items: center; }
+.cz__stage { position: relative; width: 100%; max-width: 1000px; display: grid; place-items: center; padding-top: 52px; }
 .cz__glow {
-  position: absolute; left: 10%; right: 10%; top: 10%; bottom: 10%; z-index: -1; opacity: .28; filter: blur(34px);
-  background-color: var(--wrap, #f1f1ee); transition: background-color 1.2s var(--ease);
-  -webkit-mask-image: radial-gradient(closest-side, #000 20%, transparent); mask-image: radial-gradient(closest-side, #000 20%, transparent);
+  /* a soft gradient instead of a blur filter: same look, no re-blurring while the colour fades */
+  position: absolute; left: 4%; right: 4%; top: 4%; bottom: 4%; z-index: -1; opacity: .28;
+  color: var(--wrap, #f1f1ee); transition: color 1.2s var(--ease);
+  background: radial-gradient(closest-side, currentColor 15%, color-mix(in srgb, currentColor 40%, transparent) 55%, transparent);
 }
 .cz__car {
-  /* the cap by screen height keeps the car above the dots on wide, short screens */
-  position: relative; width: min(100%, 1000px, (100svh - 480px) * 1.556); max-height: 100%; aspect-ratio: 702 / 451;
-  transform: translateY(var(--cz-y, 0%)) scale(var(--cz-s, .62)); transform-origin: 50% 80%; will-change: transform;
+  /* the cap by screen height keeps the whole section on one laptop screen */
+  position: relative; width: min(100%, 860px, (100svh - 330px) * 1.556); aspect-ratio: 702 / 451;
 }
 .cz__car::after { content: ""; position: absolute; left: 12%; right: 12%; bottom: -3%; height: 12%; border-radius: 50%; background: radial-gradient(closest-side, rgba(0,0,0,.9), transparent); filter: blur(5px); z-index: -1; }
 .hx__img {
@@ -382,18 +388,11 @@ h1 em, h2 em { font-family: var(--sans); font-style: normal; font-weight: 700; c
 .cz__go { display: inline-flex; align-items: center; gap: 8px; padding: 13px 16px; border-radius: 16px; background: var(--red); color: var(--pure); font-weight: 700; font-size: 14.5px; white-space: nowrap; }
 .cz__bar:hover .cz__go { background: var(--red-hot); }
 
-/* reduced motion: a normal section, colours by tapping */
-.cz.is-static { height: auto; }
-.cz.is-static .cz__pin { position: relative; height: auto; min-height: 100svh; }
-.cz.is-static .cz__stage { min-height: 50vw; }
-
 @media (max-width: 899px) {
-  .cz__pin { padding-top: 84px; padding-bottom: calc(96px + env(safe-area-inset-bottom)); gap: 10px; }
+  .cz__pin { gap: 12px; }
+  .cz__car { width: 100%; }
   .cz__field:nth-child(2) { display: none; }
-}
-@media (max-width: 899px) and (max-height: 700px) {
-  .cz__hint { display: none; }
-  .cz__head h2 { font-size: 30px; }
+  .cz__field b { white-space: normal; line-height: 1.25; }   /* long names wrap instead of being cut off */
 }
 
 /* =========================================================
@@ -1336,3 +1335,243 @@ h2 em.w-in { color: var(--red); }
   .page-book .wa-float { right: auto; left: clamp(16px, 2.5vw, 28px); flex-direction: row-reverse; }
   .page-book .wa-float__tip { transform: translateX(-10px); }
 }
+
+/* =========================================================
+   PHONES: lighter effects so scrolling stays smooth
+   Phone graphics chips struggle with blur over a playing video
+   and with a full-screen animated layer on top of everything.
+   ========================================================= */
+@media (max-width: 899px), (pointer: coarse) {
+  .grain { display: none; }
+  .nav { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(12, 12, 12, .86); }
+  .site-header.is-scrolled .nav { background: rgba(8, 8, 8, .94); }
+  .cz__model, .cz__chip { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(18, 18, 18, .92); }
+}
+
+/* =========================================================
+   NEUMORPHISM (soft UI), across the whole site
+   Shapes look pressed out of the page: the same colour as the
+   background, a light shadow top-left and a dark one bottom-right.
+   Pressed / chosen things flip the shadows inwards.
+   It needs a charcoal surface: on pure black there is no darker
+   shade left for the shadow. Videos, photos and the red / green
+   call-to-action colours stay as they are.
+   ========================================================= */
+:root {
+  --neu-bg: #1b1c1e;
+  --neu-hi: rgba(255, 255, 255, .055);
+  --neu-lo: rgba(0, 0, 0, .62);
+  --neu-raise: 9px 9px 20px var(--neu-lo), -7px -7px 18px var(--neu-hi);
+  --neu-raise-sm: 5px 5px 11px var(--neu-lo), -4px -4px 9px var(--neu-hi);
+  --neu-press: inset 6px 6px 13px var(--neu-lo), inset -5px -5px 11px var(--neu-hi);
+  --neu-press-sm: inset 3px 3px 7px var(--neu-lo), inset -3px -3px 6px var(--neu-hi);
+  --neu-edge: inset 0 1px 0 rgba(255, 255, 255, .22);   /* top light on coloured buttons */
+  --black: #1b1c1e;   /* the page itself is the charcoal surface now */
+  /* the white panels (services, steps) get the light version */
+  --lneu-bg: #e8e8e5;
+  --lneu-raise: 9px 9px 20px rgba(0, 0, 0, .14), -9px -9px 20px rgba(255, 255, 255, .85);
+  --lneu-press: inset 3px 3px 7px rgba(0, 0, 0, .12), inset -3px -3px 7px rgba(255, 255, 255, .9);
+}
+@media (max-width: 899px) {   /* smaller shadows on phones: cheaper to draw, and tidier at that size */
+  :root {
+    --neu-raise: 6px 6px 14px var(--neu-lo), -5px -5px 12px var(--neu-hi);
+    --neu-raise-sm: 4px 4px 8px var(--neu-lo), -3px -3px 7px var(--neu-hi);
+    --neu-press: inset 4px 4px 9px var(--neu-lo), inset -4px -4px 8px var(--neu-hi);
+    --lneu-raise: 6px 6px 14px rgba(0, 0, 0, .13), -6px -6px 14px rgba(255, 255, 255, .85);
+  }
+}
+
+/* ---------- Page, header, menu ---------- */
+.vh__shade { background: linear-gradient(180deg, rgba(5,5,5,.62) 0%, rgba(5,5,5,.08) 24%, rgba(5,5,5,.12) 46%, rgba(27,28,30,.8) 74%, rgb(27,28,30) 100%); }
+.nav, .site-header.is-scrolled .nav {
+  background: rgba(27, 28, 30, .9); border-color: transparent;
+  box-shadow: 7px 7px 18px rgba(0, 0, 0, .55), -4px -4px 12px rgba(255, 255, 255, .045);
+}
+@media (max-width: 899px), (pointer: coarse) {
+  .nav, .site-header.is-scrolled .nav { background: rgba(27, 28, 30, .96); }
+  .qbar { background: linear-gradient(180deg, transparent, rgba(27, 28, 30, .96) 38%); }
+}
+.menu-btn { background: var(--neu-bg); border-color: transparent; box-shadow: var(--neu-raise-sm); }
+.menu-btn:active { box-shadow: var(--neu-press-sm); }
+.menu-open .menu-btn { box-shadow: var(--neu-edge), 4px 4px 10px var(--neu-lo); }
+.nav__quote { box-shadow: var(--neu-edge); }
+.btn--ghost { background: var(--neu-bg); border-color: transparent; box-shadow: var(--neu-raise-sm); }
+.btn--ghost:active { box-shadow: var(--neu-press-sm); }
+
+/* ---------- Makes strip: a pressed groove ---------- */
+.makes { border-block: 0; box-shadow: var(--neu-press); }
+
+/* ---------- White panels: light soft UI ---------- */
+.light { background: var(--lneu-bg); box-shadow: var(--neu-raise); }
+.svc__pill { background: var(--lneu-bg); box-shadow: var(--lneu-raise); }
+.svc__list .svc__pill:hover, .svc__list .svc__pill:focus-visible { box-shadow: var(--lneu-raise), 0 0 0 1px rgba(227,20,27,.3); }
+.steps3__line { background: transparent; box-shadow: var(--lneu-press); }
+.steps3__card, .steps3__card:hover { background: var(--lneu-bg); box-shadow: var(--lneu-raise); }
+.steps3__n { background: var(--lneu-bg); box-shadow: var(--lneu-press); }
+
+/* ---------- Why wrap: raised cards ---------- */
+.why__grid { gap: 18px clamp(18px, 3vw, 34px); }
+.why__item { padding: clamp(20px, 2.4vw, 30px); border-top: 0; border-radius: 26px; background: var(--neu-bg); box-shadow: var(--neu-raise); }
+
+/* ---------- FAQ: raised rows, the open one pressed in ---------- */
+.faq__card { background: var(--neu-bg); border: 0; box-shadow: var(--neu-raise); }
+.acc--faq { display: grid; gap: 14px; }
+.acc--faq .acc__item, .acc--faq .acc__item:last-child {
+  border: 0; border-radius: 22px; padding: 0 clamp(16px, 2vw, 26px);
+  background: var(--neu-bg); box-shadow: var(--neu-raise-sm); transition: box-shadow .3s;
+}
+.acc--faq .acc__item.is-open { box-shadow: var(--neu-press); }
+.acc--faq .acc__icon { border: 0; box-shadow: var(--neu-raise-sm); }
+.acc--faq .acc__item.is-open .acc__icon { box-shadow: var(--neu-edge), 3px 3px 8px var(--neu-lo); }
+
+/* ---------- Footer ---------- */
+.footer__card { background: var(--neu-bg); border: 0; box-shadow: var(--neu-raise); }
+
+/* ---------- Gallery ---------- */
+.g-bar {
+  background: rgba(27, 28, 30, .96); border-block: 0; -webkit-backdrop-filter: none; backdrop-filter: none;
+  box-shadow: 0 12px 22px -14px rgba(0, 0, 0, .8);
+}
+.chips { padding: 6px 4px 10px; }
+.chip { background: var(--neu-bg); border-color: transparent; box-shadow: var(--neu-raise-sm); transition: background .3s, color .3s, box-shadow .3s; }
+.chip:hover { border-color: transparent; color: var(--white); }
+.chip.is-active { border-color: transparent; box-shadow: inset 3px 3px 7px rgba(0,0,0,.4), inset -2px -2px 5px rgba(255,255,255,.14); }
+
+/* ---------- Booking page ---------- */
+.wizard { background: var(--neu-bg); border: 0; box-shadow: var(--neu-raise); }
+.steps b { background: var(--neu-bg); border-color: transparent; box-shadow: var(--neu-raise-sm); }
+.steps .is-done b { box-shadow: var(--neu-raise-sm); }
+.opt-card { background: var(--neu-bg); border-color: transparent; box-shadow: var(--neu-raise-sm); }
+.opt-card:hover { border-color: transparent; }
+.opt-card:has(input:checked) { border-color: var(--red); box-shadow: var(--neu-press); }
+.chip-opt span { background: var(--neu-bg); border-color: transparent; box-shadow: var(--neu-raise-sm); }
+.chip-opt:hover span { border-color: transparent; }
+.chip-opt input:checked + span { box-shadow: inset 3px 3px 7px rgba(0,0,0,.4), inset -2px -2px 5px rgba(255,255,255,.14); }
+.sw-opt input:checked + span { box-shadow: inset 0 -8px 14px rgba(0,0,0,.35), inset 0 6px 10px rgba(255,255,255,.25), 0 0 0 3px var(--neu-bg), 0 0 0 5px var(--red); }
+.field input, .field select, .field textarea { background: var(--neu-bg); border-color: transparent; box-shadow: var(--neu-press-sm); }
+.field input:focus, .field select:focus, .field textarea:focus { background: var(--neu-bg); border-color: transparent; box-shadow: var(--neu-press-sm), 0 0 0 2px var(--red); }
+.field .is-invalid, .field input.is-invalid { border-color: transparent; box-shadow: var(--neu-press-sm), 0 0 0 2px var(--red-hot); }
+.summary__card {
+  border: 0; box-shadow: var(--neu-raise);
+  background: radial-gradient(120% 60% at 50% 0%, rgba(227,20,27,.14), transparent 60%), var(--neu-bg);
+}
+.summary__help { background: var(--neu-bg); border-color: transparent; box-shadow: var(--neu-raise-sm); }
+.summary__help:hover { border-color: transparent; box-shadow: var(--neu-raise-sm), 0 0 0 1px #25d366; }
+.btn--wa { box-shadow: var(--neu-edge), 6px 6px 14px var(--neu-lo); }
+
+/* ---------- "Want this on your car?" ---------- */
+.talk { background: var(--neu-bg); }
+.talk__card { background: var(--neu-bg); border: 0; box-shadow: var(--neu-raise); }
+.talk__opt { background: var(--neu-bg); border: 0; box-shadow: var(--neu-raise-sm); transition: transform .4s var(--ease), box-shadow .25s; }
+.talk__opt:hover { transform: translateY(-2px); }
+.talk__opt:active { transform: none; box-shadow: var(--neu-press-sm); }
+.talk__opt--wa, .talk__opt--quote { box-shadow: var(--neu-edge), 6px 6px 14px var(--neu-lo), -4px -4px 12px var(--neu-hi); }
+.talk__opt--wa { background: #17964a; }
+.talk__opt--wa:hover { background: #1aa853; }
+.talk__opt--quote { background: var(--red); }
+.talk__opt--quote:hover { background: var(--red-hot); }
+.talk__opt--wa:active, .talk__opt--quote:active { box-shadow: inset 3px 3px 8px rgba(0,0,0,.35), inset -2px -2px 6px rgba(255,255,255,.12); }
+.talk__opt:not(.talk__opt--wa):not(.talk__opt--quote) .talk__ico { background: var(--neu-bg); box-shadow: var(--neu-press-sm); }
+.talk__opt:not(.talk__opt--wa):not(.talk__opt--quote) .talk__go { background: var(--neu-bg); box-shadow: var(--neu-raise-sm); }
+
+/* ---------- Car colours ---------- */
+.cz__pin { background: var(--neu-bg); }
+.cz__stage {
+  background: var(--neu-bg); border-radius: clamp(24px, 3vw, 34px); box-shadow: var(--neu-raise);
+  padding: 66px clamp(12px, 3vw, 28px) clamp(14px, 2vw, 24px);
+}
+.cz__model, .cz__chip { top: 14px; background: var(--neu-bg); border: 0; box-shadow: var(--neu-raise-sm); }
+.cz__model { left: 14px; }
+.cz__chip { right: 14px; }
+.cz__chip:active { box-shadow: var(--neu-press-sm); }
+.cz__dots { gap: 10px; padding: 8px; background: var(--neu-bg); border: 0; box-shadow: var(--neu-press); }
+.cz__dots button { width: 46px; height: 40px; background: var(--neu-bg); box-shadow: var(--neu-raise-sm); transition: box-shadow .3s; }
+.cz__dots button.is-active { background: var(--neu-bg); box-shadow: var(--neu-press-sm); }
+.cz__dots button.is-active i { box-shadow: inset 0 -3px 6px rgba(0,0,0,.35), 0 0 0 2px var(--neu-bg), 0 0 0 4px var(--red); }
+.cz__picker { padding: 7px; gap: 6px; background: var(--neu-bg); border: 0; box-shadow: var(--neu-press); }
+.cz__picker button.is-active { box-shadow: var(--neu-edge), 4px 4px 9px var(--neu-lo), -3px -3px 7px var(--neu-hi); }
+.cz__bar { background: var(--neu-bg); border: 0; box-shadow: var(--neu-raise); }
+.cz__bar:hover { border: 0; }
+.cz__go { box-shadow: var(--neu-edge), 4px 4px 10px var(--neu-lo); }
+
+/* ---------- Contact form ---------- */
+.contact2 { background: var(--neu-bg); }
+.contact2__card {
+  border: 0; box-shadow: var(--neu-raise);
+  background: radial-gradient(70% 60% at 15% 95%, rgba(227,20,27,.14), transparent 70%), var(--neu-bg);
+}
+.contact2__form input, .contact2__form select, .contact2__form textarea {
+  background: var(--neu-bg); border: 1px solid transparent; box-shadow: var(--neu-press-sm);
+}
+.contact2__form input:focus, .contact2__form select:focus, .contact2__form textarea:focus {
+  background: var(--neu-bg); border-color: transparent; box-shadow: var(--neu-press-sm), 0 0 0 2px var(--red);
+}
+.contact2__form .is-invalid { border-color: transparent; box-shadow: var(--neu-press-sm), 0 0 0 2px var(--red-hot); }
+.contact2__form .btn--red { box-shadow: var(--neu-edge), 6px 6px 14px var(--neu-lo), -4px -4px 12px var(--neu-hi); }
+
+/* =========================================================
+   INFO PAGES: car wrapping, contact, privacy
+   (plus the small additions on the homepage the SEO brief asked for)
+   ========================================================= */
+.page-info .section.info { padding-block: clamp(40px, 6vw, 80px); }
+.info-ctas { display: flex; flex-wrap: wrap; gap: 12px; }
+.info a:not(.btn), .info-prose a, .acc__inner a, .contact2__addr a, .form__privacy a, .summary__note a {
+  color: var(--white); text-decoration: underline; text-decoration-color: var(--red); text-underline-offset: 3px;
+}
+.info-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 18px; }
+.info-card { display: grid; grid-template-rows: auto 1fr; border-radius: 24px; overflow: hidden; background: var(--neu-bg); box-shadow: var(--neu-raise); }
+.info-card img { width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; object-position: 50% 72%; }
+.info-card__body { display: grid; gap: 8px; align-content: start; padding: 18px 20px 22px; }
+.info-card h3 { font-size: 21px; letter-spacing: -.02em; }
+.info-card p { color: var(--muted); font-size: 15px; }
+.info-card .info-card__link { margin-top: 6px; font-size: 14px; font-weight: 600; }
+.finish-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+.finish-list li { display: flex; gap: 14px; align-items: flex-start; padding: 18px; border-radius: 20px; background: var(--neu-bg); box-shadow: var(--neu-raise-sm); }
+.finish-list h3 { font-size: 18px; margin-bottom: 4px; }
+.finish-list p { color: var(--muted); font-size: 14.5px; }
+.finish-dot { flex: none; width: 38px; height: 38px; border-radius: 50%; box-shadow: inset 0 -6px 10px rgba(0,0,0,.35), inset 0 5px 8px rgba(255,255,255,.25); }
+.finish-dot--gloss { background: linear-gradient(140deg, #3a3a3d, #070707 55%, #222); }
+.finish-dot--satin { background: linear-gradient(140deg, #6b6c70, #3b3c40 55%, #55565a); }
+.finish-dot--matte { background: #2c2f2d; box-shadow: none; }
+.finish-dot--metallic { background: linear-gradient(140deg, #a9adb3, #4f545b 55%, #8b9097); }
+.finish-dot--chrome { background: linear-gradient(170deg, #f6f6f6, #8d8d8d 30%, #fdfdfd 50%, #3c3c3c 70%, #dcdcdc); }
+.info-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; counter-reset: st; }
+.info-steps li { counter-increment: st; padding: 22px; border-radius: 22px; background: var(--neu-bg); box-shadow: var(--neu-raise); }
+.info-steps li::before { content: counter(st); display: grid; place-items: center; width: 38px; height: 38px; margin-bottom: 16px; border-radius: 50%; color: var(--red); font-weight: 700; box-shadow: var(--neu-press-sm); }
+.info-steps h3 { font-size: 19px; margin-bottom: 6px; }
+.info-steps p { color: var(--muted); font-size: 15px; }
+.info-split { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: clamp(24px, 5vw, 80px); }
+.info-split .section-head { margin-bottom: 0; }
+.info-prose { display: grid; gap: 16px; color: #cfcfcf; font-size: 17px; max-width: 720px; }
+.info-prose h2 { font-size: clamp(22px, 2.4vw, 30px); letter-spacing: -.02em; color: var(--white); margin-top: 18px; }
+.info-prose h2:first-child { margin-top: 0; }
+.proj-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; }
+.proj { border-radius: 22px; overflow: hidden; background: var(--neu-bg); box-shadow: var(--neu-raise-sm); }
+.proj img { width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: cover; object-position: 50% 80%; }
+.proj div { display: grid; gap: 2px; padding: 14px 16px 18px; }
+.proj small { color: var(--red-hot); font-size: 12.5px; font-weight: 600; }
+.proj h3 { font-size: 18px; }
+.proj p { color: var(--muted); font-size: 14px; }
+.contact-page { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: clamp(20px, 3vw, 40px); align-items: start; }
+.nap { display: grid; gap: 24px; padding: clamp(22px, 3vw, 36px); border-radius: 28px; background: var(--neu-bg); box-shadow: var(--neu-raise); }
+.nap__list { margin: 0; display: grid; }
+.nap__list div { display: grid; grid-template-columns: 120px 1fr; gap: 12px; padding: 14px 0; border-top: 1px solid var(--line); }
+.nap__list div:first-child { border-top: 0; padding-top: 0; }
+.nap__list dt { font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); padding-top: 3px; }
+.nap__list dd { margin: 0; display: grid; gap: 4px; font-weight: 500; overflow-wrap: anywhere; }
+.nap__list address { font-style: normal; }
+.map { border-radius: 28px; overflow: hidden; min-height: 420px; height: 100%; box-shadow: var(--neu-raise); background: var(--ink-2); }
+.map iframe { display: block; width: 100%; height: 100%; min-height: 420px; border: 0; filter: grayscale(.3) contrast(1.05); }
+.svc__guide { margin-top: clamp(28px, 4vw, 44px); }
+.contact2__addr { font-style: normal; font-size: 14.5px; color: var(--muted); }
+.form__privacy { font-size: 13px; color: var(--muted); }
+.acc__inner a { color: var(--white); }
+@media (max-width: 899px) {
+  .info-split, .contact-page { grid-template-columns: 1fr; }
+  .nap__list div { grid-template-columns: 1fr; gap: 4px; }
+  .map, .map iframe { min-height: 320px; }
+}
+
+/* Drawn arrow icon: the ↗ character turns into a blue emoji on iPhones */
+.ico-arrow { display: inline-block; width: 0.9em; height: 0.9em; vertical-align: -0.1em; flex: none; }
+.coll__go .ico-arrow { width: 1.1em; height: 1.1em; }

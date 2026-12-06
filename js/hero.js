@@ -2,10 +2,10 @@
    VORTEX WRAPS: homepage "See it in a new colour"
    ---------------------------------------------------------
    Images live in assets/cars/<car>-<wrap>.webp (cut-outs with a
-   transparent background). The section is tall with a pinned
-   screen inside: as you scroll, the car drives closer and the
-   colour changes (factory, satin black, gloss black, red).
-   Tap a brand to switch cars, or a colour dot to jump to it.
+   transparent background). The car plays by itself: it goes
+   through the colours (factory, satin black, gloss black, red),
+   then the next brand slides in. Tap a brand or a colour dot to
+   pick one; the loop waits a few seconds, then carries on.
    ========================================================= */
 (() => {
   'use strict';
@@ -17,7 +17,7 @@
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   const CARS = {
-    g63:                { name: 'Mercedes-AMG G 63',           make: 'Mercedes-Benz', model: 'G 63 AMG',           factory: ['Factory white', '#f1f1ee'] },
+    g63:                { name: 'Mercedes-Benz G 63',           make: 'Mercedes-Benz', model: 'G 63',           factory: ['Factory white', '#f1f1ee'] },
     'range-rover':      { name: 'Range Rover Sport',           make: 'Land Rover',    model: 'Range Rover Sport',  factory: ['Factory white', '#e2e2e0'] },
     lx600:              { name: 'Lexus LX 600',                make: 'Lexus',         model: 'LX 600',             factory: ['Factory white', '#efeee9'] },
     urus:               { name: 'Lamborghini Urus',            make: 'Lamborghini',   model: 'Urus',               factory: ['Giallo yellow', '#f3c300'] },
@@ -188,28 +188,38 @@
     n.focus(); n.click();
   })));
 
-  /* ---------- scroll: the car drives closer and changes colour ---------- */
-  if (reduce) {
-    cz.classList.add('is-static');
-    car.style.setProperty('--cz-s', '1');
-  } else {
-    let band = 0, raf = 0;
-    const easeOut = t => 1 - Math.pow(1 - t, 2);
-    const drive = () => {
-      raf = 0;
-      const r = cz.getBoundingClientRect();
-      const span = cz.offsetHeight - window.innerHeight;
-      const p = span > 0 ? Math.min(Math.max(-r.top / span, 0), 1) : 0;
-      const e = easeOut(p);
-      car.style.setProperty('--cz-s', (0.6 + 0.5 * e).toFixed(3));
-      car.style.setProperty('--cz-y', `${(-4 + 10 * e).toFixed(2)}%`);
-      const b = Math.min(WRAPS.length - 1, Math.floor(p * WRAPS.length));
-      if (b !== band) { band = b; show(carId, b); }
+  /* ---------- plays by itself, like a GIF ----------
+     Every few seconds the next colour sweeps on; after the last colour the
+     next brand slides in. It never holds the page: it only runs while the
+     section is on screen, and waits a while after someone taps or swipes
+     the brand strip so they can look at what they picked. */
+  if (!reduce) {
+    const STEP = 2600, AFTER_TAP = 9000;
+    let onScreen = false, timer = 0, holdUntil = 0;
+    const nextCar = () => ORDER[(ORDER.indexOf(carId) + 1) % ORDER.length];
+    const tick = () => {
+      timer = 0;
+      if (!onScreen || document.hidden) return;
+      const wait = holdUntil - Date.now();
+      if (wait > 0 || busy) { schedule(Math.max(wait, 400)); return; }
+      if (wrap < WRAPS.length - 1) {
+        show(carId, wrap + 1);
+        if (wrap === WRAPS.length - 2) load(src(nextCar(), 0));   // get the next car ready
+      } else show(nextCar(), 0, 1);
+      schedule(STEP);
     };
-    const queue = () => { if (!raf) raf = requestAnimationFrame(drive); };
-    window.addEventListener('scroll', queue, { passive: true });
-    window.addEventListener('resize', queue);
-    drive();
+    const schedule = ms => { clearTimeout(timer); timer = setTimeout(tick, ms); };
+    const hold = () => { holdUntil = Date.now() + AFTER_TAP; };
+    [...picks, ...dots, chip].forEach(b => b.addEventListener('click', hold));
+    // someone swiping or wheeling the brand strip is choosing: wait for them
+    if (picker) ['pointerdown', 'touchstart', 'wheel'].forEach(t => picker.addEventListener(t, hold, { passive: true }));
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver(([en]) => {
+        onScreen = en.isIntersecting;
+        if (onScreen && !timer) schedule(1400);
+      }, { threshold: 0.35 }).observe(cz);
+    }
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && onScreen && !timer) schedule(STEP); });
   }
 
   // load the four colours of the first car just before the section comes into view

@@ -1,0 +1,4 @@
+# Send www.vortexwrap.org to the one preferred address, https://vortexwrap.org
+RewriteEngine On
+RewriteCond %{HTTP_HOST} ^www\.vortexwrap\.org$ [NC]
+RewriteRule ^(.*)$ https://vortexwrap.org/$1 [R=301,L]

@@ -8,7 +8,8 @@ const CONTACT = {
   phoneDisplay: '+234 806 655 5086',   // shown on the page
   phoneIntl:    '2348066555086',       // digits only, with country code (used for tel: and WhatsApp)
   email:        'vortexwraps02@gmail.com',             // (empty = hidden)
-  location:     'Lagos, Nigeria',
+  location:     'Ajah, Lekki, Lagos',
+  address:      'Peace Land Estate, 16 Abijo G.R.A. Road, Ajah, Lekki, Lagos',
   instagram:    'https://www.instagram.com/vortexwraps_/', // (empty = hidden)
   tiktok:       'https://www.tiktok.com/@vortexwraps__',   // (empty = hidden)
 };
@@ -20,6 +21,40 @@ const CONTACT = {
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const waLink = (text = '') =>
     `https://wa.me/${CONTACT.phoneIntl}${text ? `?text=${encodeURIComponent(text)}` : ''}`;
+
+  /* ---------- Every visit and every refresh starts at the top ----------
+     Browsers normally jump back to where you were, and a "#colours" left in
+     the address (from tapping a menu link) sends a refresh straight there.
+     A link from another page to a section (e.g. index.html#colours) still works. */
+  // ScrollTrigger (loaded before this file) keeps its own copy of this setting
+  // and of the last scroll position, and puts both back whenever it recalculates,
+  // so the setting has to go through it.
+  if (window.ScrollTrigger) window.ScrollTrigger.clearScrollMemory('manual');
+  else if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  const nav = performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
+  const reloaded = nav ? nav.type === 'reload' : false;
+  if (reloaded || !location.hash) {
+    if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+    const toTop = () => {
+      window.scrollTo(0, 0);
+      if (window.vortexLenis) window.vortexLenis.scrollTo(0, { immediate: true });
+    };
+    toTop();
+    // after everything (and ScrollTrigger's own refresh on load) has settled
+    window.addEventListener('load', () => setTimeout(toTop, 0));
+  }
+  // in-page links scroll there without writing "#section" into the address
+  // (on computers the smooth scroller in motion.js handles these instead)
+  document.addEventListener('click', e => {
+    const a = e.target.closest('a[href^="#"]');
+    if (!a || window.vortexLenis || e.defaultPrevented) return;
+    const id = a.getAttribute('href');
+    const target = id.length > 1 && document.querySelector(id);
+    if (!target) return;
+    e.preventDefault();
+    const top = id === '#top' ? 0 : target.getBoundingClientRect().top + window.scrollY - 70;
+    window.scrollTo({ top, behavior: reduceMotion ? 'auto' : 'smooth' });
+  });
 
   /* ---------- Fill contact details ---------- */
   $$('[data-contact]').forEach(el => {
@@ -359,8 +394,29 @@ const CONTACT = {
       data.finish && `Finish: ${data.finish}`,
       data.message && `Details: ${data.message}`,
     ].filter(Boolean);
+    track('quote_submit', { form: 'homepage' });
     window.open(waLink(lines.join('\n')), '_blank', 'noopener');
     note.textContent = 'Opening WhatsApp… If nothing happens, message us directly on ' + CONTACT.phoneDisplay + '.';
     form.reset();
+  });
+
+  /* ---------- Lead tracking ----------
+     Records WhatsApp, phone, email and directions taps and quote sends as
+     Google Analytics (GA4) events. Nothing leaves the page until GA4 is added:
+     until then track() only writes to window.dataLayer, which nothing reads. */
+  function track(name, params = {}) {
+    window.dataLayer = window.dataLayer || [];
+    window.dataLayer.push({ event: name, page: location.pathname, ...params });
+    if (typeof window.gtag === 'function') window.gtag('event', name, params);
+  }
+  window.vortexTrack = track;
+  document.addEventListener('click', e => {
+    const a = e.target.closest('a[href]');
+    if (!a) return;
+    const href = a.getAttribute('href');
+    if (href.includes('wa.me/')) track('whatsapp_click', { link_text: a.textContent.trim().slice(0, 60) });
+    else if (href.startsWith('tel:')) track('phone_click');
+    else if (href.startsWith('mailto:')) track('email_click');
+    else if (href.includes('google.com/maps')) track('directions_click');
   });
 })();
