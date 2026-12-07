@@ -1,4 +1,9 @@
-# Send www.vortexwrap.org to the one preferred address, https://vortexwrap.org
+# Redirect explicit /index.html requests (www or apex) directly to https://vortexwrap.org/
 RewriteEngine On
+RewriteCond %{HTTP_HOST} ^(www\.)?vortexwrap\.org$ [NC]
+RewriteCond %{THE_REQUEST} \s/+index\.html[\s?] [NC]
+RewriteRule ^index\.html$ https://vortexwrap.org/ [R=301,L]
+
+# Send www.vortexwrap.org to the one preferred address, https://vortexwrap.org
 RewriteCond %{HTTP_HOST} ^www\.vortexwrap\.org$ [NC]
 RewriteRule ^(.*)$ https://vortexwrap.org/$1 [R=301,L]

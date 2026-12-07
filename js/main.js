@@ -8,8 +8,8 @@ const CONTACT = {
   phoneDisplay: '+234 806 655 5086',   // shown on the page
   phoneIntl:    '2348066555086',       // digits only, with country code (used for tel: and WhatsApp)
   email:        'vortexwraps02@gmail.com',             // (empty = hidden)
-  location:     'Ajah, Lekki, Lagos',
-  address:      'Peace Land Estate, 16 Abijo G.R.A. Road, Ajah, Lekki, Lagos',
+  location:     'Abijo, Ajah, Lagos',
+  address:      '16 Peaceland Estate, Abijo, Eti-Osa, Ajah, Lagos 106104',
   instagram:    'https://www.instagram.com/vortexwraps_/', // (empty = hidden)
   tiktok:       'https://www.tiktok.com/@vortexwraps__',   // (empty = hidden)
 };
@@ -418,5 +418,6 @@ const CONTACT = {
     else if (href.startsWith('tel:')) track('phone_click');
     else if (href.startsWith('mailto:')) track('email_click');
     else if (href.includes('google.com/maps')) track('directions_click');
+    else if (href.includes('share.google')) track('reviews_click');
   });
 })();

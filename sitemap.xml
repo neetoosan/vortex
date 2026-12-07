@@ -16,6 +16,13 @@
     <image:image><image:loc>https://vortexwrap.org/assets/web/landcruiser-ppf.jpg</image:loc></image:image>
   </url>
   <url>
+    <loc>https://vortexwrap.org/paint-protection-film.html</loc>
+    <lastmod>2026-12-06</lastmod>
+    <priority>0.9</priority>
+    <image:image><image:loc>https://vortexwrap.org/assets/web/landcruiser-ppf.jpg</image:loc></image:image>
+    <image:image><image:loc>https://vortexwrap.org/assets/web/ppf-hood.jpg</image:loc></image:image>
+  </url>
+  <url>
     <loc>https://vortexwrap.org/book.html</loc>
     <lastmod>2026-12-06</lastmod>
     <priority>0.9</priority>

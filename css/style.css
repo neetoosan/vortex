@@ -1562,7 +1562,7 @@ h2 em.w-in { color: var(--red); }
 .nap__list address { font-style: normal; }
 .map { border-radius: 28px; overflow: hidden; min-height: 420px; height: 100%; box-shadow: var(--neu-raise); background: var(--ink-2); }
 .map iframe { display: block; width: 100%; height: 100%; min-height: 420px; border: 0; filter: grayscale(.3) contrast(1.05); }
-.svc__guide { margin-top: clamp(28px, 4vw, 44px); }
+.svc__guide { margin-top: clamp(28px, 4vw, 44px); display: flex; flex-wrap: wrap; gap: 12px; }
 .contact2__addr { font-style: normal; font-size: 14.5px; color: var(--muted); }
 .form__privacy { font-size: 13px; color: var(--muted); }
 .acc__inner a { color: var(--white); }
@@ -1575,3 +1575,32 @@ h2 em.w-in { color: var(--red); }
 /* Drawn arrow icon: the ↗ character turns into a blue emoji on iPhones */
 .ico-arrow { display: inline-block; width: 0.9em; height: 0.9em; vertical-align: -0.1em; flex: none; }
 .coll__go .ico-arrow { width: 1.1em; height: 1.1em; }
+
+/* ---------- Google reviews ---------- */
+.rev-badge {
+  display: inline-flex; align-items: center; gap: 10px;
+  padding: 8px 16px; border-radius: 999px;
+  background: var(--neu-bg); box-shadow: var(--neu-press-sm);
+  font-size: 14px; font-weight: 600; color: var(--white); width: fit-content;
+}
+.rev-badge strong { font-size: 16px; }
+.rev-badge span { color: var(--muted); font-weight: 500; }
+.rev-stars { display: inline-flex; gap: 3px; color: #fbbc04; align-items: center; }
+.rev-stars svg { width: 16px; height: 16px; fill: currentColor; flex: none; }
+.rev__grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 18px; }
+.rev__card {
+  display: grid; grid-template-rows: auto 1fr auto; gap: 16px;
+  padding: clamp(20px, 2.4vw, 28px); border-radius: 26px;
+  background: var(--neu-bg); box-shadow: var(--neu-raise); margin: 0;
+}
+.rev__quote { margin: 0; font-size: 16.5px; line-height: 1.55; color: var(--white); }
+.rev__who { display: flex; align-items: center; gap: 12px; padding-top: 14px; border-top: 1px solid var(--line); }
+.rev__avatar {
+  width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center;
+  font-weight: 700; font-size: 14px; color: var(--red-hot);
+  background: var(--neu-bg); box-shadow: var(--neu-press-sm); flex: none; text-transform: uppercase;
+}
+.rev__meta { display: grid; line-height: 1.25; }
+.rev__meta b { font-size: 15px; }
+.rev__meta small { font-size: 12.5px; color: var(--muted); }
+.bk-hero .rev-badge { margin-top: 8px; }
